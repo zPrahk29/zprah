@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Diana · Universo y Árbol Mágico</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Courier New', monospace;
+            background: #03050a;
+            overflow: hidden;
+            color: #fff;
+            height: 100vh;
+        }
+        #stars-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+        .slides-container {
+            display: flex;
+            width: 100%;
+            height: 100vh;
+            overflow-x: auto;
+            overflow-y: hidden;
+            scroll-snap-type: x mandatory;
+            -webkit-overflow-scrolling: touch;
+            scroll-behavior: smooth;
+            position: relative;
+            z-index: 1;
+        }
+        .slide {
+            flex: 0 0 100%;
+            height: 100vh;
+            scroll-snap-align: start;
+            position: relative;
+            padding: 0;
+            border: 8px solid #5a3e1a;
+            box-shadow: inset 0 0 0 4px #2a2a2a;
+            overflow: hidden;
+        }
+        #slide1 { background: #000000; }
+        #slide2 { background: #1a2a1a; }
+        #slide3 { background: #2a1a2a; }
+
+        /* Navegación */
+        .nav-btn {
+            position: fixed;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 60px;
+            height: 60px;
+            background: rgba(0,0,0,0.6);
+            border: 3px solid #ffaa88;
+            color: #ffaa88;
+            font-size: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 1000;
+            border-radius: 50%;
+            backdrop-filter: blur(5px);
+            transition: 0.3s;
+        }
+        .nav-btn:hover {
+            background: #ffaa88;
+            color: black;
+        }
+        .nav-btn.left { left: 20px; }
+        .nav-btn.right { right: 20px; }
+
+        .indicators {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+            z-index: 1000;
+        }
+        .indicator {
+            width: 16px;
+            height: 16px;
+            background: rgba(255,170,136,0.3);
+            border: 2px solid #ffaa88;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .indicator.active {
+            background: #ffaa88;
+            box-shadow: 0 0 20px #ffaa88;
+        }
+
+        /* Controles de música */
+        .music-controls {
+            position: fixed;
+            bottom: 30px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            gap: 10px;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(5px);
+            border: 2px solid #ffaa88;
+            padding: 8px 16px;
+            border-radius: 40px;
+        }
+        .music-btn {
+            background: transparent;
+            border: none;
+            color: #ffaa88;
+            font-size: 24px;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .music-btn:hover {
+            background: rgba(255,170,136,0.3);
+        }
+        .volume-slider {
+            width: 80px;
+            height: 5px;
+            background: #3f3f3f;
+            border-radius: 5px;
+            -webkit-appearance: none;
+        }
+        .volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 15px;
+            height: 15px;
+            background: #ffaa88;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .fullscreen-btn {
+            position: fixed;
+            bottom: 30px;
+            left: 20px;
+            z-index: 1000;
+            width: 50px;
+            height: 50px;
+            background: rgba(0,0,0,0.6);
+            border: 2px solid #ffaa88;
+            color: #ffaa88;
+            font-size: 24px;
+            cursor: pointer;
+            border-radius: 50%;
+            backdrop-filter: blur(5px);
+        }
+
+        /* SLIDE 1: UNIVERSO */
+        #universe-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        .galaxy-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at 30% 40%, rgba(150,100,255,0.15) 0%, transparent 60%),
+                        radial-gradient(ellipse at 70% 60%, rgba(255,150,100,0.1) 0%, transparent 70%);
+            z-index: 2;
+            pointer-events: none;
+        }
+        .star-message-panel {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            background: rgba(10, 5, 20, 0.8);
+            border: 2px solid #ffaa88;
+            border-radius: 30px;
+            padding: 15px 30px;
+            color: #ffffaa;
+            font-size: 1.2rem;
+            max-width: 400px;
+            z-index: 10;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 0 30px rgba(255,170,136,0.3);
+            border: 2px solid transparent;
+            background: linear-gradient(45deg, rgba(20,10,30,0.9), rgba(40,20,50,0.9)) padding-box,
+                        linear-gradient(135deg, #ffaa88, #aa88ff) border-box;
+        }
+        .star-message-panel span {
+            display: block;
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+            color: #ffaa88;
+        }
+        .zoom-hint {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            background: rgba(0,0,0,0.5);
+            border: 2px solid #aa88ff;
+            border-radius: 40px;
+            padding: 8px 20px;
+            color: #aa88ff;
+            font-size: 1rem;
+            z-index: 10;
+            backdrop-filter: blur(5px);
+        }
+
+        /* SLIDE 2: ÁRBOL DE PÉTALOS */
+        .tree-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+        #tree-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        .timer-message {
+            position: absolute;
+            bottom: 15%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #3f2a1a;
+            border: 6px solid #b88c5e;
+            border-radius: 80px;
+            padding: 20px 50px;
+            font-size: 2.5rem;
+            color: #ffd966;
+            text-align: center;
+            z-index: 10;
+            box-shadow: inset -6px -6px 0 #2f1f0f, 0 0 60px #ffaa88;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 4px;
+            white-space: nowrap;
+            border: 6px solid transparent;
+            background: linear-gradient(45deg, #3f2a1a, #2f1f0f) padding-box,
+                        linear-gradient(135deg, #ffaa88, #ffd966) border-box;
+        }
+        .timer-message small {
+            font-size: 1.2rem;
+            display: block;
+            color: #ffffaa;
+        }
+        .tree-quote {
+            position: absolute;
+            top: 10%;
+            left: 5%;
+            font-size: 2rem;
+            color: #ffffaa;
+            text-shadow: 0 0 20px #ffaa88;
+            max-width: 400px;
+            background: rgba(0,0,0,0.4);
+            padding: 15px 30px;
+            border-radius: 60px;
+            border-left: 6px solid #ffaa88;
+            z-index: 10;
+            backdrop-filter: blur(5px);
+        }
+
+        /* SLIDE 3: OJITOS + FINAL */
+        .eyes-final-scene {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at 30% 40%, #2a1f2a, #0f0a1a);
+        }
+        .eyes-container {
+            display: flex;
+            gap: 100px;
+            margin-bottom: 60px;
+            z-index: 5;
+        }
+        .eye {
+            width: 200px;
+            height: 200px;
+            background: #f5f5f5;
+            border-radius: 50%;
+            position: relative;
+            box-shadow: 0 0 60px #ffaa88, 0 0 120px #aa88ff;
+            border: 6px solid #ffaa88;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .eye:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 100px #ffaa88, 0 0 200px #aa88ff;
+        }
+        .pupil {
+            width: 80px;
+            height: 80px;
+            background: #2f1f3f;
+            border-radius: 50%;
+            position: absolute;
+            top: 60px;
+            left: 60px;
+            animation: pupilMove 6s infinite alternate, blink 4s infinite;
+            border: 3px solid #1f0f2f;
+        }
+        .pupil::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            top: 15px;
+            left: 15px;
+        }
+        @keyframes pupilMove {
+            0% { transform: translate(0,0); }
+            25% { transform: translate(15px, -10px); }
+            50% { transform: translate(-10px, 15px); }
+            75% { transform: translate(10px, 10px); }
+        }
+        @keyframes blink {
+            0%, 95%, 100% { transform: scaleY(1); }
+            97.5% { transform: scaleY(0.1); }
+        }
+        .eye-message {
+            font-size: 2rem;
+            color: #ffffaa;
+            text-shadow: 0 0 30px #ffaa88;
+            margin-top: 40px;
+            padding: 20px 40px;
+            background: rgba(0,0,0,0.6);
+            border-radius: 60px;
+            border: 2px solid #ffaa88;
+            max-width: 700px;
+            text-align: center;
+            z-index: 5;
+            backdrop-filter: blur(10px);
+        }
+        .final-proposal {
+            margin-top: 60px;
+            text-align: center;
+            z-index: 5;
+        }
+        .final-proposal h2 {
+            font-size: 4rem;
+            color: #ffaa88;
+            text-shadow: 0 0 30px #ffaa88;
+            margin-bottom: 30px;
+        }
+        .final-proposal p {
+            font-size: 2rem;
+            color: #ffffaa;
+            margin-bottom: 40px;
+        }
+        .final-proposal button {
+            background: #ffaa88;
+            border: none;
+            padding: 20px 60px;
+            font-size: 2.5rem;
+            color: #1f1f1f;
+            border-radius: 80px;
+            cursor: pointer;
+            box-shadow: inset -6px -6px 0 #b34b7d, 0 0 60px #ffaa88;
+            transition: 0.1s;
+            font-weight: bold;
+        }
+        .final-proposal button:active {
+            box-shadow: inset 6px 6px 0 #b34b7d;
+        }
+        .floating-hearts {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .floating-heart {
+            position: absolute;
+            color: #ff6b9d;
+            font-size: 2rem;
+            animation: floatUp 8s linear infinite;
+            opacity: 0.6;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 0.8; }
+            100% { transform: translateY(-100px) rotate(360deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="stars-bg"></canvas>
+
+    <div class="nav-btn left" id="prevSlide"><i class="fas fa-chevron-left"></i></div>
+    <div class="nav-btn right" id="nextSlide"><i class="fas fa-chevron-right"></i></div>
+    <div class="indicators" id="indicators"></div>
+
+    <div class="music-controls">
+        <button class="music-btn" id="playPauseBtn"><i class="fas fa-play"></i></button>
+        <input type="range" class="volume-slider" id="volumeSlider" min="0" max="1" step="0.01" value="0.5">
+    </div>
+    <button class="fullscreen-btn" id="fullscreenBtn"><i class="fas fa-expand"></i></button>
+
+    <audio id="bgMusic" loop preload="auto">
+        <source src="musica.mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="slides-container" id="slidesContainer">
+        <!-- SLIDE 1: UNIVERSO VÍA LÁCTEA -->
+        <section class="slide" id="slide1">
+            <canvas id="universe-canvas"></canvas>
+            <div class="galaxy-overlay"></div>
+            <div class="star-message-panel">
+                <span>✨Te necesito en mi vida✨</span>
+                <span id="universeMessage">Selecciona cualquier estrella, en ellas veras las razones por las cuales no te puedo olvodar:c...</span>
+            </div>
+            <div class="zoom-hint">
+                <i class="fas fa-search-plus"></i> Los puedes acercar...
+            </div>
+        </section>
+
+        <!-- SLIDE 2: ÁRBOL DE PÉTALOS CON CONTADOR -->
+        <section class="slide" id="slide2">
+            <div class="tree-wrapper">
+                <canvas id="tree-canvas"></canvas>
+                <div class="tree-quote">
+                    🌸 Este es el tiempo que llevamos juntos...
+                </div>
+                <div class="timer-message" id="timerDisplay">
+                    355 <small>días</small> 17 <small>h</small> 08 <small>m</small> 18 <small>s</small>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 3: OJITOS + FINAL -->
+        <section class="slide" id="slide3">
+            <div class="eyes-final-scene">
+                <div class="floating-hearts" id="floatingHearts"></div>
+                <div class="eyes-container">
+                    <div class="eye" id="eyeLeft">
+                        <div class="pupil"></div>
+                    </div>
+                    <div class="eye" id="eyeRight">
+                        <div class="pupil"></div>
+                    </div>
+                </div>
+                <div class="eye-message" id="eyeMessage">
+                    Tus ojos son lo más bello del universo...
+                </div>
+                <div class="final-proposal">
+                    <h2>¿Quieres intentarlo de nuevo?</h2>
+                    <p>Diana, si sabes que lo que siento por ti es real... te amo, no lo dudo, te amo demasiado, mire que de verdad quiero compartir momentos hermosos con usted, obviamente si me lo permite.</p>
+                    <button id="proposalBtn">¡Sí, quiero! 💚</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        (function() {
+            // Navegación
+            const slidesContainer = document.getElementById('slidesContainer');
+            const slides = document.querySelectorAll('.slide');
+            const totalSlides = slides.length;
+            const indicatorsContainer = document.getElementById('indicators');
+            const prevBtn = document.getElementById('prevSlide');
+            const nextBtn = document.getElementById('nextSlide');
+            let currentSlide = 0;
+
+            for (let i = 0; i < totalSlides; i++) {
+                const dot = document.createElement('span');
+                dot.classList.add('indicator');
+                dot.dataset.index = i;
+                dot.addEventListener('click', () => goToSlide(i));
+                indicatorsContainer.appendChild(dot);
+            }
+            const indicators = document.querySelectorAll('.indicator');
+
+            function goToSlide(index) {
+                if (index < 0) index = totalSlides - 1;
+                if (index >= totalSlides) index = 0;
+                slidesContainer.scrollTo({ left: index * window.innerWidth, behavior: 'smooth' });
+                currentSlide = index;
+                updateIndicators();
+            }
+            function updateIndicators() {
+                indicators.forEach((dot, i) => dot.classList.toggle('active', i === currentSlide));
+            }
+            slidesContainer.addEventListener('scroll', () => {
+                const index = Math.round(slidesContainer.scrollLeft / window.innerWidth);
+                if (index !== currentSlide) { currentSlide = index; updateIndicators(); }
+            });
+            prevBtn.addEventListener('click', () => goToSlide(currentSlide - 1));
+            nextBtn.addEventListener('click', () => goToSlide(currentSlide + 1));
+            window.addEventListener('resize', () => goToSlide(currentSlide));
+            updateIndicators();
+
+            // Audio
+            const audio = document.getElementById('bgMusic');
+            const playPauseBtn = document.getElementById('playPauseBtn');
+            const volumeSlider = document.getElementById('volumeSlider');
+            let isPlaying = false;
+            playPauseBtn.addEventListener('click', () => {
+                if (isPlaying) {
+                    audio.pause();
+                    playPauseBtn.innerHTML = '<i class="fas fa-play"></i>';
+                } else {
+                    audio.play().catch(e => console.log('Autoplay bloqueado'));
+                    playPauseBtn.innerHTML = '<i class="fas fa-pause"></i>';
+                }
+                isPlaying = !isPlaying;
+            });
+            volumeSlider.addEventListener('input', (e) => { audio.volume = e.target.value; });
+
+            // Fullscreen
+            document.getElementById('fullscreenBtn').addEventListener('click', () => {
+                if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+                else if (document.exitFullscreen) document.exitFullscreen();
+            });
+
+            // ========== SLIDE 1: UNIVERSO (VÍA LÁCTEA) ==========
+            const canvas = document.getElementById('universe-canvas');
+            const universeMsg = document.getElementById('universeMessage');
+
+            // 100 razones personalizadas (sin número)
+            const reasons = [
+                "Por la forma en que tus ojos brillan.",
+                "Porque en tus ojos encontré mi lugar favorito, aunque no los haya visto en persona.",
+                "Por la ternura que transmiten tus miradas.",
+                "Porque tus ojos tienen un color que nunca olvidaré.",
+                "Por cómo tus ojos sonríen incluso cuando no te ríes.",
+                "Porque en ellos vi la bondad de tu alma.",
+                "Por la profundidad de tu mirada, que me hace sentir en casa.",
+                "Porque tus ojos son el reflejo de tu corazón enorme.",
+                "Por la chispa que tienen cuando te emocionas.",
+                "Porque a través de ellos puedo ver lo especial que eres.",
+                "Por tu forma única de ver la vida.",
+                "Por tu carácter fuerte, que admiro tanto.",
+                "Porque eres auténtica, sin máscaras.",
+                "Por tu forma de expresarte, que me atrapa.",
+                "Por tu inteligencia y cómo piensas las cosas.",
+                "Por tu sentido del humor, que me hace reír incluso en mis peores días.",
+                "Porque eres directa y sincera.",
+                "Por tu manera de cuidar a los que quieres.",
+                "Por tu valentía para ser quien eres.",
+                "Porque tienes una luz interior que ilumina todo a tu alrededor.",
+                "Por las horas que pasamos juntos compartiendo bellos momentos.",
+                "Por cada mensaje tuyo que alegra mi día.",
+                "Por la perfecto que encajamos los dos.",
+                "Por cómo nos da gracia de cosas sin sentido.",
+                "Porque contigo el tiempo vuela.",
+                "Por la forma en que me cuentas tu día.",
+                "Por ser tu mi unico amor.",
+                "Por cómo me haces sentir cerca, aunque estemos lejos.",
+                "Por lo compartido juntos.",
+                "Porque me incluyes en tu mundo.",
+                "Por tu forma de enfrentar los problemas, con fortaleza.",
+                "Porque no te rindes fácilmente.",
+                "Por tu manera de defender lo que crees.",
+                "Por tu independencia y seguridad.",
+                "Porque eres una guerrera, aunque no lo creas.",
+                "Por tu pasión por las cosas que te gustan.",
+                "Porque sabes lo que quieres y luchas por ello.",
+                "Por tu integridad, siempre fiel a ti misma.",
+                "Porque no temes mostrar tu opinión.",
+                "Por tu forma de amar intensamente.",
+                "Por cómo imagino que sería abrazarte (aunque no pueda).",
+                "Por la paz que siento cuando pienso en ti.",
+                "Por la manera en que llegaste a mi vida sin esperarlo.",
+                "Porque eres mi motivación para ser mejor.",
+                "Por la falta que me haces cuando no estás.",
+                "Por los planes futuros que imagino contigo.",
+                "Por cómo me haces sentir vivo, incluso a la distancia.",
+                "Porque eres mi pensamiento favorito al despertar.",
+                "Por la conexión que tenemos, más allá de lo físico.",
+                "Porque contigo aprendí que el amor no necesita distancia.",
+                "Por cómo me haces sentir importante.",
+                "Por tu paciencia conmigo.",
+                "Por la confianza que me tienes.",
+                "Porque me escuchas sin juzgarme.",
+                "Por la forma en que me apoyas en mis locuras.",
+                "Por tus detalles, aunque sean pequeños.",
+                "Por cómo me alegras los días grises.",
+                "Porque contigo puedo ser yo mismo.",
+                "Por la manera en que me demuestras que te importo.",
+                "Por tu lealtad inquebrantable.",
+                "Por tu risa, que quisiera escuchar mil veces.",
+                "Por tu forma de caminar por la vida.",
+                "Por tu energía positiva.",
+                "Por tu manera de sorprenderte con cosas simples.",
+                "Por tu creatividad.",
+                "Por cómo te emocionas con pequeños logros.",
+                "Por tu sensibilidad.",
+                "Por tu forma de amar sin condiciones.",
+                "Por tu esencia única e irrepetible.",
+                "Porque no hay nadie como tú.",
+                "Porque llegaste en el momento justo.",
+                "Porque me enseñaste a valorar lo importante.",
+                "Porque contigo aprendí que la distancia no es obstáculo.",
+                "Porque me haces querer ser mejor persona.",
+                "Porque eres mi refugio mental.",
+                "Porque me das paz en medio del caos.",
+                "Porque eres mi alegría diaria.",
+                "Porque contigo todo es más bonito.",
+                "Porque me inspiras a hacer cosas grandes.",
+                "Porque eres mi mejor pensamiento.",
+                "Por tus sueños, que me encantaría ver cumplir.",
+                "Por tu ambición de crecer.",
+                "Por cómo piensas de tus metas con ilusión.",
+                "Porque quiero estar ahí para verte triunfar.",
+                "Por tu determinación para alcanzar lo que quieres.",
+                "Porque no te conformas con poco.",
+                "Por tu visión de futuro.",
+                "Por cómo me incluyes en tus planes.",
+                "Porque juntos podemos soñar más grande.",
+                "Porque creo en ti y en todo lo que lograrás.",
+                "Porque eres tú, sin más.",
+                "Por la forma en que dices mi nombre.",
+                "Por cómo me miras aunque sea por foto.",
+                "Porque en mi mente ya eres parte de mi vida.",
+                "Porque no puedo dejar de pensar en ti.",
+                "Por la magia que existe cuando hablamos.",
+                "Porque eres mi persona favorita en el mundo.",
+                "Porque te amo, y eso lo resume todo.",
+                "Porque cada día me das razones para quererte más.",
+                "Porque quiero pasar el resto de mi vida descubriendo más razones para amarte."
+            ];
+
+            function initUniverse() {
+                const scene = new THREE.Scene();
+                scene.background = new THREE.Color(0x03050a);
+
+                const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+                camera.position.set(0, 2, 25);
+
+                const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+                // Núcleo galáctico
+                const coreGeometry = new THREE.SphereGeometry(2.5, 32, 32);
+                const coreMaterial = new THREE.MeshPhongMaterial({
+                    color: 0xffaa88,
+                    emissive: 0xaa4400,
+                    shininess: 30
+                });
+                const core = new THREE.Mesh(coreGeometry, coreMaterial);
+                core.position.set(0, 0, -5);
+                scene.add(core);
+
+                // Brazos espirales (4000 partículas)
+                const spiralParticles = new THREE.BufferGeometry();
+                const spiralCount = 4000;
+                const spiralPositions = new Float32Array(spiralCount * 3);
+                const spiralColors = new Float32Array(spiralCount * 3);
+
+                for (let i = 0; i < spiralCount; i++) {
+                    const angle = (i / spiralCount) * Math.PI * 10;
+                    const radius = 4 + angle * 1.5;
+                    const x = Math.cos(angle) * radius;
+                    const y = Math.sin(angle * 2) * 1.5;
+                    const z = Math.sin(angle) * radius * 0.8;
+
+                    spiralPositions[i*3] = x;
+                    spiralPositions[i*3+1] = y;
+                    spiralPositions[i*3+2] = z - 2;
+
+                    const r = 1.0;
+                    const g = 0.8 + Math.random()*0.2;
+                    const b = 0.6 + Math.random()*0.4;
+                    spiralColors[i*3] = r;
+                    spiralColors[i*3+1] = g;
+                    spiralColors[i*3+2] = b;
+                }
+                spiralParticles.setAttribute('position', new THREE.BufferAttribute(spiralPositions, 3));
+                spiralParticles.setAttribute('color', new THREE.BufferAttribute(spiralColors, 3));
+
+                const spiralMaterial = new THREE.PointsMaterial({ 
+                    size: 0.15, 
+                    vertexColors: true,
+                    blending: THREE.AdditiveBlending,
+                    transparent: true,
+                    opacity: 0.9
+                });
+                const spiral = new THREE.Points(spiralParticles, spiralMaterial);
+                scene.add(spiral);
+
+                // Estrellas de fondo (10000)
+                const bgStarsGeo = new THREE.BufferGeometry();
+                const bgPositions = [];
+                const bgColors = [];
+                for (let i = 0; i < 10000; i++) {
+                    const r = 50 + Math.random() * 100;
+                    const theta = Math.random() * Math.PI * 2;
+                    const phi = Math.acos(2 * Math.random() - 1);
+                    const x = r * Math.sin(phi) * Math.cos(theta);
+                    const y = r * Math.sin(phi) * Math.sin(theta);
+                    const z = r * Math.cos(phi);
+                    bgPositions.push(x, y, z);
+                    bgColors.push(1, 0.8 + Math.random()*0.2, 0.7 + Math.random()*0.3);
+                }
+                bgStarsGeo.setAttribute('position', new THREE.Float32BufferAttribute(bgPositions, 3));
+                bgStarsGeo.setAttribute('color', new THREE.Float32BufferAttribute(bgColors, 3));
+                const bgStarsMat = new THREE.PointsMaterial({ size: 0.2, vertexColors: true, blending: THREE.AdditiveBlending });
+                const bgStars = new THREE.Points(bgStarsGeo, bgStarsMat);
+                scene.add(bgStars);
+
+                // Luces
+                const ambient = new THREE.AmbientLight(0x404060);
+                scene.add(ambient);
+                const light1 = new THREE.PointLight(0xffaa88, 1, 30);
+                light1.position.set(3, 3, 5);
+                scene.add(light1);
+                const light2 = new THREE.PointLight(0x8866ff, 0.8, 40);
+                light2.position.set(-5, -2, 10);
+                scene.add(light2);
+
+                // Interacción
+                const raycaster = new THREE.Raycaster();
+                const mouse = new THREE.Vector2();
+                canvas.addEventListener('click', (event) => {
+                    const rect = canvas.getBoundingClientRect();
+                    mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+                    mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+                    raycaster.setFromCamera(mouse, camera);
+                    const intersects = raycaster.intersectObject(spiral);
+                    if (intersects.length > 0) {
+                        const index = intersects[0].index % 100;
+                        universeMsg.innerText = reasons[index];
+                    } else {
+                        const intersectsBg = raycaster.intersectObject(bgStars);
+                        if (intersectsBg.length > 0) {
+                            const index = intersectsBg[0].index % 100;
+                            universeMsg.innerText = reasons[index];
+                        }
+                    }
+                });
+
+                // Animación
+                function animate() {
+                    requestAnimationFrame(animate);
+                    spiral.rotation.y += 0.0003;
+                    spiral.rotation.x += 0.0001;
+                    bgStars.rotation.y -= 0.0001;
+                    renderer.render(scene, camera);
+                }
+                animate();
+
+                // Zoom con rueda
+                window.addEventListener('wheel', (e) => {
+                    camera.position.z += e.deltaY * 0.01;
+                    camera.position.z = Math.max(10, Math.min(50, camera.position.z));
+                });
+
+                window.addEventListener('resize', () => {
+                    camera.aspect = window.innerWidth / window.innerHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(window.innerWidth, window.innerHeight);
+                });
+            }
+
+            const obsUniverse = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting && entry.target.id === 'slide1') {
+                        initUniverse();
+                        obsUniverse.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.1 });
+            obsUniverse.observe(document.getElementById('slide1'));
+
+            // ========== SLIDE 2: ÁRBOL DE PÉTALOS ==========
+            const treeCanvas = document.getElementById('tree-canvas');
+            const ctx = treeCanvas.getContext('2d');
+            let petals = [];
+
+            function resizeTree() {
+                const wrapper = document.querySelector('.tree-wrapper');
+                treeCanvas.width = wrapper.clientWidth;
+                treeCanvas.height = wrapper.clientHeight;
+            }
+            resizeTree();
+            window.addEventListener('resize', resizeTree);
+
+            // Crear pétalos (hojas de corazón) - 100 pétalos
+            for (let i = 0; i < 100; i++) {
+                petals.push({
+                    x: Math.random() * treeCanvas.width,
+                    y: Math.random() * treeCanvas.height * 0.7,
+                    size: 15 + Math.random() * 25,
+                    speed: 0.4 + Math.random() * 1.2,
+                    angle: Math.random() * Math.PI * 2,
+                    swing: Math.random() * 0.1,
+                    color: `hsl(${340 + Math.random()*20}, 80%, 70%)`
+                });
+            }
+
+            function drawTree() {
+                ctx.clearRect(0, 0, treeCanvas.width, treeCanvas.height);
+
+                // Suelo
+                ctx.fillStyle = '#2f4f2f';
+                ctx.shadowColor = '#1f3f1f';
+                ctx.shadowBlur = 20;
+                ctx.fillRect(0, treeCanvas.height - 40, treeCanvas.width, 40);
+
+                // Tronco
+                ctx.fillStyle = '#5a3e1a';
+                ctx.shadowColor = '#2f1f0a';
+                ctx.shadowBlur = 20;
+                ctx.beginPath();
+                ctx.moveTo(treeCanvas.width/2 - 40, treeCanvas.height - 40);
+                ctx.lineTo(treeCanvas.width/2 - 30, treeCanvas.height - 250);
+                ctx.lineTo(treeCanvas.width/2 + 30, treeCanvas.height - 250);
+                ctx.lineTo(treeCanvas.width/2 + 40, treeCanvas.height - 40);
+                ctx.fill();
+
+                // Copa del árbol (varias capas verdes)
+                ctx.fillStyle = '#3f7f3f';
+                ctx.shadowColor = '#1f5f1f';
+                ctx.shadowBlur = 30;
+                for (let layer = 0; layer < 4; layer++) {
+                    const yBase = treeCanvas.height - 270 - layer * 30;
+                    ctx.beginPath();
+                    ctx.ellipse(treeCanvas.width/2, yBase, 140 - layer*15, 70 - layer*8, 0, 0, Math.PI*2);
+                    ctx.fill();
+                }
+
+                // Dibujar pétalos (corazones)
+                petals.forEach(petal => {
+                    ctx.save();
+                    ctx.translate(petal.x, petal.y);
+                    ctx.rotate(petal.angle);
+                    ctx.fillStyle = petal.color;
+                    ctx.shadowColor = petal.color;
+                    ctx.shadowBlur = 20;
+                    
+                    // Dibujar corazón
+                    ctx.beginPath();
+                    ctx.moveTo(0, petal.size * 0.25);
+                    ctx.bezierCurveTo(-petal.size*0.5, -petal.size*0.25, -petal.size*0.25, -petal.size*0.5, 0, -petal.size*0.5);
+                    ctx.bezierCurveTo(petal.size*0.25, -petal.size*0.5, petal.size*0.5, -petal.size*0.25, 0, petal.size*0.25);
+                    ctx.fill();
+                    
+                    ctx.restore();
+
+                    // Mover pétalo (caída)
+                    petal.y += petal.speed;
+                    petal.angle += 0.01;
+                    if (petal.y > treeCanvas.height + 50) {
+                        petal.y = -50;
+                        petal.x = Math.random() * treeCanvas.width;
+                    }
+                });
+
+                requestAnimationFrame(drawTree);
+            }
+            drawTree();
+
+            // Contador de tiempo
+            const startDate = new Date('2025-12-20T00:00:00');
+            const timerDisplay = document.getElementById('timerDisplay');
+            function updateTimer() {
+                const now = new Date();
+                const diff = now - startDate;
+                const days = Math.floor(diff / (1000*60*60*24));
+                const hours = Math.floor((diff / (1000*60*60)) % 24);
+                const minutes = Math.floor((diff / (1000*60)) % 60);
+                const seconds = Math.floor((diff / 1000) % 60);
+                timerDisplay.innerHTML = `${days} <small>días</small> ${hours} <small>h</small> ${minutes} <small>m</small> ${seconds} <small>s</small>`;
+            }
+            updateTimer();
+            setInterval(updateTimer, 1000);
+
+            // ========== SLIDE 3: OJITOS + FINAL ==========
+            const eyeMsg = document.getElementById('eyeMessage');
+            const eyeLeft = document.getElementById('eyeLeft');
+            const eyeRight = document.getElementById('eyeRight');
+            const compliments = [
+                "Tus ojos son dos estrellas gemelas...",
+                "En ellos vive la luz más hermosa.",
+                "Podría perderme en tu mirada por siempre.",
+                "Son el reflejo de tu alma pura.",
+                "Los ojos más bellos del universo.",
+                "Cada vez que los veo, me enamoro más.",
+                "Tienen el color de la esperanza y el amor.",
+                "Son mi lugar favorito en el mundo."
+            ];
+            [eyeLeft, eyeRight].forEach(eye => {
+                eye.addEventListener('mouseenter', () => {
+                    eyeMsg.textContent = compliments[Math.floor(Math.random() * compliments.length)];
+                });
+            });
+
+            // Corazones flotantes
+            const heartsContainer = document.getElementById('floatingHearts');
+            for (let i = 0; i < 25; i++) {
+                const heart = document.createElement('div');
+                heart.className = 'floating-heart';
+                heart.innerHTML = '❤️';
+                heart.style.left = Math.random() * 100 + '%';
+                heart.style.animationDelay = Math.random() * 5 + 's';
+                heart.style.fontSize = (15 + Math.random() * 35) + 'px';
+                heartsContainer.appendChild(heart);
+            }
+
+            // Botón propuesta
+            document.getElementById('proposalBtn').addEventListener('click', () => {
+                alert('💚 TIIII te amooo💚');
+                for (let i = 0; i < 70; i++) {
+                    const h = document.createElement('div');
+                    h.innerHTML = '❤️';
+                    h.style.position = 'fixed';
+                    h.style.left = Math.random() * 100 + '%';
+                    h.style.top = '-50px';
+                    h.style.fontSize = (20 + Math.random()*40) + 'px';
+                    h.style.zIndex = '10000';
+                    h.style.animation = `fall ${2+Math.random()*3}s linear`;
+                    document.body.appendChild(h);
+                    setTimeout(() => h.remove(), 5000);
+                }
+            });
+
+            // Fondo de estrellas (canvas 2D)
+            const bgCanvas = document.getElementById('stars-bg');
+            const bgCtx = bgCanvas.getContext('2d');
+            function resizeBg() {
+                bgCanvas.width = window.innerWidth;
+                bgCanvas.height = window.innerHeight;
+            }
+            resizeBg();
+            window.addEventListener('resize', resizeBg);
+            const bgParticles = [];
+            for (let i = 0; i < 200; i++) {
+                bgParticles.push({
+                    x: Math.random() * bgCanvas.width,
+                    y: Math.random() * bgCanvas.height,
+                    r: Math.random() * 2 + 1,
+                    speed: 0.2 + Math.random() * 0.5,
+                });
+            }
+            function drawBg() {
+                bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+                bgCtx.fillStyle = '#ffffaa';
+                bgParticles.forEach(p => {
+                    bgCtx.beginPath();
+                    bgCtx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+                    bgCtx.fill();
+                    p.y += p.speed;
+                    if (p.y > bgCanvas.height) p.y = 0;
+                });
+                requestAnimationFrame(drawBg);
+            }
+            drawBg();
+
+            // Keyframe fall
+            if (!document.querySelector('#fallStyle')) {
+                const style = document.createElement('style');
+                style.id = 'fallStyle';
+                style.innerHTML = `@keyframes fall { 0% { transform: translateY(0) rotate(0deg); opacity:1; } 100% { transform: translateY(120vh) rotate(720deg); opacity:0; } }`;
+                document.head.appendChild(style);
+            }
+        })();
+    </script>
+</body>
+</html>
+
